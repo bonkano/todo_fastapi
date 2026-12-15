@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-DATABASE_URL = 'postgresql://bonkano:bonkano@localhost:5432/api_task'
+DATABASE_URL = 'postgresql://bonkano:bonkano@localhost/api_task'
 engine = create_engine(DATABASE_URL)
 
 SessionLocal = sessionmaker(

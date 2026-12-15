@@ -1,7 +1,9 @@
 from db.database import SessionLocal
-from fastapi import Depends, FastAPI
-from schemas.tache import Tache
+from fastapi import Depends, FastAPI, HTTPException
+from schemas.taskCreation import TaskCreation
+from schemas.taskUpdate import TaskUpdate
 from sqlalchemy.orm import Session
+from crud.task import *
 
 
 def get_db():
@@ -32,28 +34,50 @@ app = FastAPI(
     response_description="Liste de toutes les tâche au format JSON",
 )
 def getAllTache(db: Session = Depends(get_db)):
-    return {"message": "Fonction qui va récupérer toutes les tâches"}
+    try:
+        tasks = getAllTask(db)
+        return tasks
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Erreur interne")
 
 
 @app.get("/taches/{tache_id}")
-def getTache(tache_id: int):
-    return {"message": f"Récupération des infos de la tache {tache_id}"}
+def getTache(tache_id: int, db: Session = Depends(get_db)):
+    try:
+        task = getTaskById(db, tache_id)
+        if not task:
+            raise HTTPException(status_code=404, detail="Tache non trouvée")
+        return task
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Erreur interne")
 
 
 @app.post("/taches/")
-def createTache(t: Tache):
-    return {"message": "Tache recue", "tache": t}
-
+def createTache(t: TaskCreation, db: Session = Depends(get_db)):
+    try:
+        created_task = createTask(db, t)
+        return created_task
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Erreur interne")
 
 @app.put("/taches/{tache_id}")
-def updateTache(tache_id: int, t: Tache):
-    return {
-        "message": f"Je vais modifier la tache {tache_id}",
-        "nouvelleValeur": t,
-    }
+def updateTache(tache_id: int, t: TaskUpdate, db: Session = Depends(get_db)):
+    try:
+        updated_task = updateTask(t, tache_id, db)
+        if not updated_task:
+            raise HTTPException(status_code=404, detail="Tache non trouvée")
+        return updated_task
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Erreur interne")
 
 
 @app.delete("/taches/{tache_id}")
-def deleteTache(tache_id: int):
-    return {"message": f"Je vais supprimer la tache {tache_id}"}
+def deleteTache(tache_id: int, db: Session = Depends(get_db)):
+    try:
+        deleted = deleteTask(db, tache_id)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erreur interne")
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Tâche non trouvée")
+    return {"message": "La tache a été supprimée avec succès", "id": tache_id}
 
