@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="description" content="Onplonge dans le détail de la liste">
+        <meta name="description" content="On plonge dans le détail de la liste">
         <meta name="author" content="Algomius">
         <link rel="stylesheet" href="./style/normalize.css" />
         <link rel="stylesheet" href="./style/index.css" />
@@ -30,11 +30,15 @@
                             <td>
                                 <select id="etat" name="tache_etat">
                                     <option value="">--Veuillez choisir un état--</option>
-                                    <option value="aFaire">A Faire</option>
-                                    <option value="enCours">En Cours</option>
-                                    <option value="terminee">Terminée</option>
+                                    <option value="A faire">A faire</option>
+                                    <option value="En Cours">En Cours</option>
+                                    <option value="Terminée">Terminée</option>
                                 </select>
                             </td>
+                        </tr>
+                        <tr>
+                            <td><label for="dateEch">Date échéance&nbsp;</label></td>
+                            <td><input type="date" id="dateEch"></td>
                         </tr>
                     </table>
                     <div id="actions"></div>
@@ -44,6 +48,5 @@
 
         <footer id="pied"> </footer>
     </body>
-    <script src="./data/mesTaches.js"></script>
-    <script src="./js/detail.js"></script>
+    <script type="module" src="./js/detail.js"></script>
 </html>

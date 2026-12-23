@@ -1,10 +1,13 @@
 from db.database import SessionLocal
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from schemas.taskCreation import TaskCreation
 from schemas.taskUpdate import TaskUpdate
 from sqlalchemy.orm import Session
 from crud.task import *
+import logging
 
+logger = logging.getLogger(__name__)
 
 def get_db():
     db = SessionLocal()
@@ -26,6 +29,17 @@ app = FastAPI(
     """,
 )
 
+origins = [
+    'http://127.0.0.1:5500'
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=['*'],
+    allow_headers=['*']
+)
 
 @app.get(
     "/taches/",
@@ -63,13 +77,15 @@ def createTache(t: TaskCreation, db: Session = Depends(get_db)):
 @app.put("/taches/{tache_id}")
 def updateTache(tache_id: int, t: TaskUpdate, db: Session = Depends(get_db)):
     try:
-        updated_task = updateTask(t, tache_id, db)
-        if not updated_task:
-            raise HTTPException(status_code=404, detail="Tache non trouvée")
-        return updated_task
-    except Exception as e:
+        updated_task = updateTask(db, tache_id, t)
+    except Exception:
+        db.rollback()
+        logger.exception("Erreur pendant la modification de la tâche %s", tache_id)
         raise HTTPException(status_code=500, detail="Erreur interne")
 
+    if not updated_task:
+        raise HTTPException(status_code=404, detail="Tache non trouvée")
+    return updated_task
 
 @app.delete("/taches/{tache_id}")
 def deleteTache(tache_id: int, db: Session = Depends(get_db)):

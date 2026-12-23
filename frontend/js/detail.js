@@ -1,8 +1,11 @@
+import { donneTacheDetail, ajouter, miseAjour } from "../services/apiTache.js";
+
 /* Fonction qui affiche les informations d'une tâche dans la page de détail, a remplacer par un appel à l'API */
-function genererDetailModification(idTache) {
-    titreH1 = document.getElementById("titreH1");
+async function genererDetailModification(idTache) {
+    let titreH1 = document.getElementById("titreH1");
     titreH1.innerHTML = "Modifier une tâche";
-    let tacheJSON = dataTaches.find(t=>t.id === idTache);
+
+    let tacheJSON = await donneTacheDetail(idTache);
 
     let titreTache = document.getElementById("titre");
     titreTache.value = tacheJSON.titre;
@@ -12,16 +15,26 @@ function genererDetailModification(idTache) {
 
     let etatTache = document.getElementById("etat");
     etatTache.value = tacheJSON.etat;
+    let dateEch = document.getElementById("dateEch");
+    dateEch.value = tacheJSON.dateEch;
 
     let actions = document.getElementById("actions");
     let lienModifier = document.createElement("a");
     lienModifier.innerText = "Modifier";
     lienModifier.href = "index.html?modifier=" + idTache;
     lienModifier.id = "lienModifier";
-    lienModifier.addEventListener('click', function(e) {
-        // Event listener pour appeler l'API pour modifier
-        console.log("Clique sur modifier")
+    lienModifier.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const modifTache = {
+            titre: document.getElementById("titre").value,
+            description: document.getElementById("description").value,
+            etat: document.getElementById("etat").value,
+            dateEch: document.getElementById("dateEch").value
+        };
+        const data = await miseAjour(idTache, modifTache);
+        window.location.href = "index.html?ajouter=" + data.id;
     });
+
     actions.appendChild(lienModifier);
     let lienAnnuler = document.createElement("a");
     lienAnnuler.innerText = "Annuler";
@@ -31,20 +44,26 @@ function genererDetailModification(idTache) {
 }
 
 function genererDetailAjout(idTache) {
-    titreH1 = document.getElementById("titreH1");
+    let titreH1 = document.getElementById("titreH1");
     titreH1.innerHTML = "Ajouter une nouvelle tâche";
     let actions = document.getElementById("actions");
     let lienAjouter = document.createElement("a");
     lienAjouter.innerText = "Ajouter";
     lienAjouter.href = "index.html?ajouter=1";
     lienAjouter.id = "lienAjouter";
-    lienAjouter.addEventListener('click', function(e) {
-        // Event listener pour appeler l'API pour ajouter
-        console.log("Clique sur ajouter")
+    lienAjouter.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const nouvelleTache = {
+            titre: document.getElementById("titre").value,
+            description: document.getElementById("description").value,
+            etat: document.getElementById("etat").value,
+            dateEch: document.getElementById("dateEch").value
+        };
+        const data = await ajouter(nouvelleTache);
+        window.location.href = "index.html?ajouter=" + data.id;
     });
-
-
     actions.appendChild(lienAjouter);
+
     let lienAnnuler = document.createElement("a");
     lienAnnuler.innerText = "Annuler";
     lienAnnuler.href = "index.html?annulerAjouter=1";

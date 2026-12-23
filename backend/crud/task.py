@@ -35,7 +35,7 @@ def getTaskById(db: Session, task_id: int):
 
 def updateTask(db: Session, task_id: int, task: TaskCreation):
     try:
-        db_tache = db.query(Tache).filter(Tache.id == task_id).first()
+        db_tache = db.query(Task).filter(Task.id == task_id).first()
         if not db_tache:
             return None
         for cle, valeur in task.dict(exclude_unset=True).items():
