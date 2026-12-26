@@ -1,21 +1,18 @@
+from schemas.taskDto import TaskDto
 from db.database import SessionLocal
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from schemas.taskCreation import TaskCreation
 from schemas.taskUpdate import TaskUpdate
+from models.user import User
+from db.database import get_db
 from sqlalchemy.orm import Session
 from crud.task import *
 import logging
+from auth.routes import router as auth_router
+from auth.dependencies import get_current_user
 
 logger = logging.getLogger(__name__)
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 app = FastAPI(
     title="API de gestion des tâches",
@@ -28,6 +25,7 @@ app = FastAPI(
         - Supprimer une tâche
     """,
 )
+app.include_router(auth_router, prefix='/auth', tags=['auth'])
 
 origins = [
     'http://127.0.0.1:5500'
@@ -46,19 +44,20 @@ app.add_middleware(
     summary="Récupérer toutes les tâches",
     description="Toutes les tâche de la BDD se retrouve dans un JSON",
     response_description="Liste de toutes les tâche au format JSON",
+    response_model=list[TaskDto]
 )
-def getAllTache(db: Session = Depends(get_db)):
+def getAllTache(current_user : User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
-        tasks = getAllTask(db)
+        tasks = getAllTask(db, current_user)
         return tasks
     except Exception as e:
         raise HTTPException(status_code=500, detail="Erreur interne")
 
 
 @app.get("/taches/{tache_id}")
-def getTache(tache_id: int, db: Session = Depends(get_db)):
+def getTache(tache_id: int, current_user : User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
-        task = getTaskById(db, tache_id)
+        task = getTaskById(db, tache_id, current_user)
         if not task:
             raise HTTPException(status_code=404, detail="Tache non trouvée")
         return task
@@ -66,18 +65,18 @@ def getTache(tache_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Erreur interne")
 
 
-@app.post("/taches/")
-def createTache(t: TaskCreation, db: Session = Depends(get_db)):
+@app.post("/taches/", response_model=TaskDto)
+def createTache(t: TaskCreation, current_user : User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
-        created_task = createTask(db, t)
+        created_task = createTask(db, t, current_user)
         return created_task
     except Exception as e:
         raise HTTPException(status_code=500, detail="Erreur interne")
 
 @app.put("/taches/{tache_id}")
-def updateTache(tache_id: int, t: TaskUpdate, db: Session = Depends(get_db)):
+def updateTache(tache_id: int, t: TaskUpdate, current_user : User = Depends(get_current_user),  db: Session = Depends(get_db)):
     try:
-        updated_task = updateTask(db, tache_id, t)
+        updated_task = updateTask(db, tache_id, t, current_user)
     except Exception:
         db.rollback()
         logger.exception("Erreur pendant la modification de la tâche %s", tache_id)
@@ -88,9 +87,9 @@ def updateTache(tache_id: int, t: TaskUpdate, db: Session = Depends(get_db)):
     return updated_task
 
 @app.delete("/taches/{tache_id}")
-def deleteTache(tache_id: int, db: Session = Depends(get_db)):
+def deleteTache(tache_id: int, current_user : User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
-        deleted = deleteTask(db, tache_id)
+        deleted = deleteTask(db, tache_id, current_user)
     except Exception:
         raise HTTPException(status_code=500, detail="Erreur interne")
     if not deleted:

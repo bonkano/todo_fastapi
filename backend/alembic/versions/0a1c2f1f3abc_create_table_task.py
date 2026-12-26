@@ -1,7 +1,7 @@
 """create Table Task
 
 Revision ID: 0a1c2f1f3abc
-Revises: 
+Revises:
 Create Date: 2026-12-15 13:02:39.170993
 
 """

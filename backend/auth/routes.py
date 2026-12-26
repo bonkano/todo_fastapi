@@ -1,0 +1,57 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from db.database import get_db
+from schemas.userCreation import UserCreation
+from schemas.userInfo import UserInfo
+from models.user import User
+from .hashing import hash_password, verify_password
+from .jwt import create_access_token, create_refresh_token, decode_refresh_token
+
+router = APIRouter()
+
+
+@router.post("/register/")
+def register(user: UserCreation, db: Session = Depends(get_db)):
+    user.password = hash_password(user.password)
+    db_user = User(
+        login=user.login,
+        email=user.email,
+        password=user.password,
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return {"message": "Utilisateur créé", "login": db_user.login}
+
+
+@router.post("/login/")
+def login(user: UserInfo, db: Session = Depends(get_db)):
+    db_user = db.query(User).filter(
+        User.login == user.login
+    ).first()
+    if not db_user or not verify_password(user.password, db_user.password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    access_token = create_access_token({"sub": str(db_user.id), "type": "access"})
+    refresh_token = create_refresh_token({"sub": str(db_user.id), "type": "refresh"})
+    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
+
+
+@router.post("/refresh/")
+def refresh_token(refresh_token: str, db: Session = Depends(get_db)):
+    payload = decode_refresh_token(refresh_token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Refresh token invalide")
+
+    id_user = payload["sub"]
+    db_user = db.query(User).filter(User.id == id_user).first()
+    if not db_user:
+        raise HTTPException(status_code=401, detail="Utilisateur inconnu")
+
+    access_token = create_access_token({"sub": str(db_user.id), "type": "access"})
+    refresh_token = create_refresh_token({"sub": str(db_user.id), "type": "refresh"})
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+    }
