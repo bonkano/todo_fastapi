@@ -1,4 +1,6 @@
 import { donneTaches, supprimer } from "../services/apiTache.js";
+import { login } from "../services/apiTacheAuth.js";
+
 
 /* Fonction qui génère une information en cas de modification */
 function genererinfo() {
@@ -9,14 +11,14 @@ function genererinfo() {
 
     if (searchParams.has('modifier')) {
         info.innerText = "La tâche " + searchParams.get('modifier') + " a été modifiée avec succès";
-    } else if (searchParams.has('annulerModifier')){
+    } else if (searchParams.has('annulerModifier')) {
         info.innerText = "La tâche " + searchParams.get('annulerModifier') + " n'a pas été modifiée";
-    } else if (searchParams.has('ajouter')){
+    } else if (searchParams.has('ajouter')) {
         info.innerText = "La tâche " + searchParams.get('ajouter') + " a été ajoutée avec succès";
-    } else if (searchParams.has('annulerAjouter')){
+    } else if (searchParams.has('annulerAjouter')) {
         info.innerText = "Aucune tâche n'a été ajoutée, création annulée";
-    } else if (searchParams.has('supprimerTache')){
-        info.innerText = "La tâche "+ searchParams.get('supprimerTache') +" a été supprimée avec succès";
+    } else if (searchParams.has('supprimerTache')) {
+        info.innerText = "La tâche " + searchParams.get('supprimerTache') + " a été supprimée avec succès";
     } else {
         info.innerText = "";
     }
@@ -28,7 +30,7 @@ async function genererListe() {
     let taches = document.getElementById("taches");
     while (taches.firstChild) {
         taches.removeChild(taches.firstChild);
-    }  
+    }
 
     /* Création de la liste des taches */
     let tachesTable = document.createElement("table");
@@ -55,7 +57,7 @@ async function genererListe() {
 
             let tachesTableLigneModifier = document.createElement("td");
             tachesTableLigneModifier.innerHTML = "<a href=detail.html?tache=" + dataElement.id + ">Modifier</a>";
-            tachesTableLigne.appendChild(tachesTableLigneModifier); 
+            tachesTableLigne.appendChild(tachesTableLigneModifier);
 
             let tachesTableLigneSupprimer = document.createElement("td");
             let tachesTableLigneSupprimerLien = document.createElement("a");
@@ -69,12 +71,31 @@ async function genererListe() {
                 window.location.href = "index.html?supprimerTache=" + data.id;
             });
             tachesTableLigneSupprimer.appendChild(tachesTableLigneSupprimerLien);
-            tachesTableLigne.appendChild(tachesTableLigneSupprimer);   
+            tachesTableLigne.appendChild(tachesTableLigneSupprimer);
             tachesTable.appendChild(tachesTableLigne);
-        } 
+        }
     }
     taches.appendChild(tachesTable);
 }
 
+function genererConnexion() {
+    document.getElementById("contenu").remove();
+
+    const lienConnexion = document.getElementById("lienConnexion");
+    lienConnexion.addEventListener('click', async (e) => {
+        e.preventDefault()
+        let infosConnexion = {
+            login: document.getElementById("login").value,
+            password: document.getElementById("password").value
+        };
+        await login(infosConnexion);
+        window.location.href = "index.html";
+    });
+}
+
 genererinfo();
-genererListe();
+if (localStorage.getItem('access_token')) {
+    genererListe();
+} else {
+    genererConnexion();
+}

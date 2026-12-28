@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from db.database import get_db
 from schemas.userCreation import UserCreation
+from schemas.demandeRefreshToken import DemandeRefreshToken
 from schemas.userInfo import UserInfo
 from models.user import User
 from .hashing import hash_password, verify_password
@@ -38,7 +39,8 @@ def login(user: UserInfo, db: Session = Depends(get_db)):
 
 
 @router.post("/refresh/")
-def refresh_token(refresh_token: str, db: Session = Depends(get_db)):
+def refresh_token(data: DemandeRefreshToken, db: Session = Depends(get_db)):
+    refresh_token = data.refresh_token
     payload = decode_refresh_token(refresh_token)
     if not payload:
         raise HTTPException(status_code=401, detail="Refresh token invalide")
