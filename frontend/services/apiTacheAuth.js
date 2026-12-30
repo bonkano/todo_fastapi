@@ -1,83 +1,90 @@
-const API_AUTH = "http://127.0.0.1:8000/auth/"
+import { API_BASE_URL } from "./config.js";
 
-// register - Créer un utilisateur
+const API_AUTH = `${API_BASE_URL}/auth/`;
+
+async function extractErrorMessage(response) {
+    try {
+        const body = await response.json();
+        if (typeof body?.detail === "string") return body.detail;
+        if (Array.isArray(body?.detail) && body.detail[0]?.msg) {
+            return body.detail[0].msg;
+        }
+    } catch {
+        // Ignore un corps non JSON
+    }
+    return `Erreur HTTP ${response.status}`;
+}
+
+// POST - Créer un utilisateur
 export async function createUser(newUser) {
-    try {
-        const response = await fetch(`${API_AUTH}register/`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(newUser)
-        });
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        console.error(error);
+    const response = await fetch(`${API_AUTH}register/`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(newUser),
+    });
+    if (!response.ok) {
+        throw new Error(await extractErrorMessage(response));
     }
+    return response.json();
 }
 
-// login - connexion et récupération d'un token JWT
+// POST - Connexion et dépôt des cookies JWT HttpOnly
 export async function login(infosConnexion) {
-    try {
-        const response = await fetch(`${API_AUTH}login/`, {
-            method: "POST",
-            credentials: 'include',
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(infosConnexion)
-        });
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-    } catch (error) {
-        console.error(error);
+    const response = await fetch(`${API_AUTH}login/`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(infosConnexion),
+    });
+    if (!response.ok) {
+        throw new Error(await extractErrorMessage(response));
     }
+    return response.json();
 }
 
-// refresh - refresh des token access et token refresh
+// POST - Rafraîchissement des cookies access et refresh
 export async function refreshToken() {
     try {
         const response = await fetch(`${API_AUTH}refresh/`, {
             method: "POST",
             credentials: "include",
         });
-        if (response.status_code == 401) {
-            deconnexion();
+        if (!response.ok) {
+            return false;
         }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
+        await response.json();
+        return true;
     } catch (error) {
-        console.error(error);
+        console.error("Échec du rafraîchissement de session :", error);
+        return false;
     }
 }
 
-// LOGOUT - Sortir de l'application
+// POST - Déconnexion
 export async function logout() {
-    try {
-        const response = await fetch(`${API_AUTH}logout/`, {
-            method: "POST",
-            credentials: "include"
-        });
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        window.location.href = 'index.html';
-    } catch (error) {
-        console.error(error);
+    const response = await fetch(`${API_AUTH}logout/`, {
+        method: "POST",
+        credentials: "include",
+    });
+    if (!response.ok) {
+        throw new Error(await extractErrorMessage(response));
     }
+    return true;
 }
 
-// Fonction qui vérifie si l'utilisateur possède un token d'accès valide
+// GET - Vérifie si l'utilisateur possède un access_token valide
 export async function tokenOK() {
     try {
         const response = await fetch(`${API_AUTH}me/`, {
             method: "GET",
-            credentials: "include"
+            credentials: "include",
         });
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        return true;
-    } catch (error) {
-        console.error(error);
+        return response.ok;
+    } catch {
         return false;
     }
 }

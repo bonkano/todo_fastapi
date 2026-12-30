@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr
 
+
 class UserCreation(BaseModel):
-    login : str = None
-    email : EmailStr = None
-    password : str = None
+    login: str | None = None
+    email: EmailStr | None = None
+    password: str | None = None

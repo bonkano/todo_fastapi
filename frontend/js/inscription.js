@@ -1,20 +1,47 @@
 import { createUser } from "../services/apiTacheAuth.js";
 
-let lienInscription = document.getElementById("inscription")
+function afficherMessage(message, type = "error") {
+    const info = document.getElementById("info");
+    if (!info) return;
 
-lienInscription.addEventListener('click', async (e) => {
-    e.preventDefault();
-    let password = document.getElementById("password").value;
-    let confPassword = document.getElementById("confpasse").value;
-    if (password == confPassword) {
-        const newUser = {
-            login: document.getElementById("login").value,
-            email: document.getElementById("email").value,
-            password: password
-        };
-        const data = await createUser(newUser);
-        window.location.href = "index.html?newUser=" + data.login;
-    } else {
-        console.log("Les mots de passes " + password + " et " + confPassword + " ne concordent pas - inscription annulée");
+    info.className = "alert";
+    if (!message) {
+        info.textContent = "";
+        info.hidden = true;
+        return;
     }
-});
+    info.textContent = message;
+    info.classList.add(`alert-${type}`);
+    info.hidden = false;
+}
+
+const form = document.getElementById("registerForm");
+const lienInscription = document.getElementById("inscription");
+
+const submitRegister = async (e) => {
+    e.preventDefault();
+    const login = document.getElementById("login").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const confPassword = document.getElementById("confpasse").value;
+
+    if (!login || !email || !password || !confPassword) {
+        afficherMessage("Veuillez remplir tous les champs.", "warning");
+        return;
+    }
+
+    if (password !== confPassword) {
+        afficherMessage("Les mots de passe ne correspondent pas.", "error");
+        return;
+    }
+
+    try {
+        const data = await createUser({ login, email, password });
+        window.location.href = `index.html?newUser=${encodeURIComponent(data.login)}`;
+    } catch (error) {
+        afficherMessage(error.message || "Impossible de créer le compte.", "error");
+    }
+};
+
+lienInscription.addEventListener("click", submitRegister);
+if (form) form.addEventListener("submit", submitRegister);

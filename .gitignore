@@ -18,7 +18,12 @@ htmlcov/
 # Local environment and secrets
 .env
 .env.*
+!.env.example
 *.local
+
+# Databases
+*.db
+*.sqlite3
 
 # IDE and editor files
 .vscode/
@@ -31,6 +36,7 @@ htmlcov/
 Thumbs.db
 
 # Logs and temporary files
+logs/
 *.log
 *.tmp
 *.bak

@@ -1,107 +1,81 @@
+import { API_BASE_URL } from "./config.js";
 import { refreshToken } from "./apiTacheAuth.js";
 
-const API_BASE = "http://127.0.0.1:8000/taches/"
+const API_BASE = `${API_BASE_URL}/taches/`;
+
+async function apiFetch(path = "", options = {}, retry = false) {
+    const headers = options.body
+        ? { "Content-Type": "application/json", ...options.headers }
+        : options.headers;
+
+    const response = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+        credentials: "include",
+    });
+
+    if (response.status === 401 && !retry) {
+        const refreshed = await refreshToken();
+        if (refreshed) {
+            return apiFetch(path, options, true);
+        }
+    }
+
+    if (!response.ok) {
+        let message = `Erreur HTTP ! statut : ${response.status}`;
+        try {
+            const body = await response.json();
+            if (typeof body?.detail === "string") {
+                message = body.detail;
+            }
+        } catch {
+            // Corps non JSON
+        }
+        throw new Error(message);
+    }
+
+    return response.json();
+}
 
 // GET - Toutes les tâches
-export async function donneTaches(retry = false) {
+export async function donneTaches() {
     try {
-        const response = await fetch(`${API_BASE}`, {
-            method: 'GET',
-            credentials: "include",
-        });
-        if (response.status == 401 && retry == false) {
-            await refreshToken();
-            return donneTaches(true);
-        }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
+        return await apiFetch("", { method: "GET" });
     } catch (error) {
-        console.error(error);
+        console.error("Erreur lors du chargement des tâches :", error);
+        return null;
     }
 }
 
 // GET - Tâche d'après son identifiant
-export async function donneTacheDetail(id, retry = false) {
+export async function donneTacheDetail(id) {
     try {
-        const response = await fetch(`${API_BASE}${id}`, {
-            method: 'GET',
-            credentials: "include"
-        });
-        if (response.status == 401 && retry == false) {
-            await refreshToken();
-            return donneTacheDetail(id, true);
-        }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
+        return await apiFetch(`${encodeURIComponent(id)}`, { method: "GET" });
     } catch (error) {
-        console.error(error);
+        console.error("Erreur lors du chargement de la tâche :", error);
+        return null;
     }
 }
 
 // POST - Nouvelle tâche
-export async function ajouter(nouvelleTache, retry = false) {
-    try {
-        const response = await fetch(`${API_BASE}`, {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(nouvelleTache)
-        });
-        if (response.status == 401 && retry == false) {
-            await refreshToken();
-            return ajouter(nouvelleTache, true);
-        }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        console.error(error);
-    }
+export async function ajouter(nouvelleTache) {
+    return apiFetch("", {
+        method: "POST",
+        body: JSON.stringify(nouvelleTache),
+    });
 }
 
 // PUT - Modification d'une tâche
-export async function miseAjour(id, modifTache, retry = false) {
-    try {
-        let token = localStorage.getItem("access_token");
-        const response = await fetch(`${API_BASE}${id}`, {
-            method: "PUT",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(modifTache)
-        });
-        if (response.status == 401 && retry == false) {
-            await refreshToken();
-            return miseAjour(id, modifTache, true);
-        }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        console.error(error);
-    }
+export async function miseAjour(id, modifTache) {
+    return apiFetch(`${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify(modifTache),
+    });
 }
 
 // DELETE - Suppression d'une tâche
-export async function supprimer(id, retry = false) {
-    try {
-        const response = await fetch(`${API_BASE}${id}`, {
-            method: "DELETE",
-            credentials: "include",
-        });
-        if (response.status == 401 && retry == false) {
-            await refreshToken();
-            return supprimer(id, true);
-        }
-        if (!response.ok) throw new Error(`Erreur HTTP ! statut : ${response.status}`);
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        console.error(error);
-    }
+export async function supprimer(id) {
+    return apiFetch(`${encodeURIComponent(id)}`, {
+        method: "DELETE",
+    });
 }

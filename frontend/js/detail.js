@@ -1,81 +1,136 @@
-import { donneTacheDetail, ajouter, miseAjour } from "../services/apiTache.js";
+import { ajouter, donneTacheDetail, miseAjour } from "../services/apiTache.js";
 
-/* Fonction qui affiche les informations d'une tâche dans la page de détail, a remplacer par un appel à l'API */
+function afficherMessage(message, type = "error") {
+    const info = document.getElementById("info");
+    if (!info) return;
+
+    info.className = "alert";
+    if (!message) {
+        info.textContent = "";
+        info.hidden = true;
+        return;
+    }
+    info.textContent = message;
+    info.classList.add(`alert-${type}`);
+    info.hidden = false;
+}
+
+function lireFormulaire() {
+    return {
+        titre: document.getElementById("titre").value.trim(),
+        description: document.getElementById("description").value.trim(),
+        etat: document.getElementById("etat").value,
+        dateEch: document.getElementById("dateEch").value,
+    };
+}
+
+function validerFormulaire(tache) {
+    if (!tache.titre || !tache.description || !tache.etat || !tache.dateEch) {
+        afficherMessage("Veuillez renseigner tous les champs avant d'enregistrer.", "warning");
+        return false;
+    }
+    return true;
+}
+
+function creerLien(id, texte, href, classe) {
+    const lien = document.createElement("a");
+    lien.id = id;
+    lien.textContent = texte;
+    lien.href = href;
+    lien.className = classe;
+    return lien;
+}
+
 async function genererDetailModification(idTache) {
-    let titreH1 = document.getElementById("titreH1");
-    titreH1.innerHTML = "Modifier une tâche";
+    document.getElementById("titreH1").textContent = "Modifier une tâche";
+    document.title = "Modifier une tâche";
 
-    let tacheJSON = await donneTacheDetail(idTache);
+    const tacheJSON = await donneTacheDetail(idTache);
+    if (!tacheJSON) {
+        afficherMessage("Impossible de charger cette tâche (vérifiez votre connexion).", "error");
+        return;
+    }
 
-    let titreTache = document.getElementById("titre");
-    titreTache.value = tacheJSON.titre;
+    document.getElementById("titre").value = tacheJSON.titre ?? "";
+    document.getElementById("description").value = tacheJSON.description ?? "";
+    document.getElementById("etat").value = tacheJSON.etat ?? "";
+    document.getElementById("dateEch").value = tacheJSON.dateEch ?? "";
 
-    let descriptionTache = document.getElementById("description");
-    descriptionTache.value = tacheJSON.description;
+    const actions = document.getElementById("actions");
+    const lienModifier = creerLien(
+        "lienModifier",
+        "Enregistrer les modifications",
+        `index.html?modifier=${encodeURIComponent(idTache)}`,
+        "btn btn-primary"
+    );
+    const lienAnnuler = creerLien(
+        "lienAnnulerModification",
+        "Annuler",
+        `index.html?annulerModifier=${encodeURIComponent(idTache)}`,
+        "btn btn-secondary"
+    );
 
-    let etatTache = document.getElementById("etat");
-    etatTache.value = tacheJSON.etat;
-    let dateEch = document.getElementById("dateEch");
-    dateEch.value = tacheJSON.dateEch;
-
-    let actions = document.getElementById("actions");
-    let lienModifier = document.createElement("a");
-    lienModifier.innerText = "Modifier";
-    lienModifier.href = "index.html?modifier=" + idTache;
-    lienModifier.id = "lienModifier";
-    lienModifier.addEventListener('click', async (e) => {
+    const submitEdit = async (e) => {
         e.preventDefault();
-        const modifTache = {
-            titre: document.getElementById("titre").value,
-            description: document.getElementById("description").value,
-            etat: document.getElementById("etat").value,
-            dateEch: document.getElementById("dateEch").value
-        };
-        const data = await miseAjour(idTache, modifTache);
-        window.location.href = "index.html?ajouter=" + data.id;
-    });
+        const modifTache = lireFormulaire();
+        if (!validerFormulaire(modifTache)) return;
 
-    actions.appendChild(lienModifier);
-    let lienAnnuler = document.createElement("a");
-    lienAnnuler.innerText = "Annuler";
-    lienAnnuler.href = "index.html?annulerModifier=" + idTache;
-    lienAnnuler.id = "lienAnnulerModification";
-    actions.appendChild(lienAnnuler);
+        try {
+            const data = await miseAjour(idTache, modifTache);
+            window.location.href = `index.html?modifier=${encodeURIComponent(data.id)}`;
+        } catch (error) {
+            afficherMessage(error.message || "Erreur lors de la modification.", "error");
+        }
+    };
+
+    lienModifier.addEventListener("click", submitEdit);
+    const form = document.getElementById("taskForm");
+    if (form) form.addEventListener("submit", submitEdit);
+
+    actions.append(lienModifier, lienAnnuler);
 }
 
-function genererDetailAjout(idTache) {
-    let titreH1 = document.getElementById("titreH1");
-    titreH1.innerHTML = "Ajouter une nouvelle tâche";
-    let actions = document.getElementById("actions");
-    let lienAjouter = document.createElement("a");
-    lienAjouter.innerText = "Ajouter";
-    lienAjouter.href = "index.html?ajouter=1";
-    lienAjouter.id = "lienAjouter";
-    lienAjouter.addEventListener('click', async (e) => {
-        e.preventDefault();
-        const nouvelleTache = {
-            titre: document.getElementById("titre").value,
-            description: document.getElementById("description").value,
-            etat: document.getElementById("etat").value,
-            dateEch: document.getElementById("dateEch").value
-        };
-        const data = await ajouter(nouvelleTache);
-        window.location.href = "index.html?ajouter=" + data.id;
-    });
-    actions.appendChild(lienAjouter);
+function genererDetailAjout() {
+    document.getElementById("titreH1").textContent = "Ajouter une nouvelle tâche";
+    document.title = "Nouvelle tâche";
 
-    let lienAnnuler = document.createElement("a");
-    lienAnnuler.innerText = "Annuler";
-    lienAnnuler.href = "index.html?annulerAjouter=1";
-    lienAnnuler.id = "lienAnnulerAjouter";
-    actions.appendChild(lienAnnuler);
+    const actions = document.getElementById("actions");
+    const lienAjouter = creerLien(
+        "lienAjouter",
+        "Ajouter la tâche",
+        "index.html?ajouter=1",
+        "btn btn-primary"
+    );
+    const lienAnnuler = creerLien(
+        "lienAnnulerAjouter",
+        "Annuler",
+        "index.html?annulerAjouter=1",
+        "btn btn-secondary"
+    );
+
+    const submitCreate = async (e) => {
+        e.preventDefault();
+        const nouvelleTache = lireFormulaire();
+        if (!validerFormulaire(nouvelleTache)) return;
+
+        try {
+            const data = await ajouter(nouvelleTache);
+            window.location.href = `index.html?ajouter=${encodeURIComponent(data.id)}`;
+        } catch (error) {
+            afficherMessage(error.message || "Erreur lors de la création de la tâche.", "error");
+        }
+    };
+
+    lienAjouter.addEventListener("click", submitCreate);
+    const form = document.getElementById("taskForm");
+    if (form) form.addEventListener("submit", submitCreate);
+
+    actions.append(lienAjouter, lienAnnuler);
 }
 
-const url = new URL(document.location);
-const searchParams = url.searchParams;
-
-if (searchParams.has('tache')) {
-    genererDetailModification(searchParams.get('tache'));
+const searchParams = new URL(document.location).searchParams;
+if (searchParams.has("tache")) {
+    await genererDetailModification(searchParams.get("tache"));
 } else {
     genererDetailAjout();
 }
