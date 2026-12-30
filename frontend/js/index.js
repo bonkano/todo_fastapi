@@ -1,5 +1,5 @@
 import { donneTaches, supprimer } from "../services/apiTache.js";
-import { login } from "../services/apiTacheAuth.js";
+import { login, tokenOK, logout } from "../services/apiTacheAuth.js";
 
 
 /* Fonction qui génère une information en cas de modification */
@@ -76,6 +76,16 @@ async function genererListe() {
         }
     }
     taches.appendChild(tachesTable);
+    genererDeconnexion();
+}
+
+function genererDeconnexion() {
+    const lienDeconnexion = document.getElementById("deconnexion");
+    lienDeconnexion.addEventListener('click', async (e) => {
+        e.preventDefault()
+        await logout();
+        window.location.href = "index.html";
+    });
 }
 
 function genererConnexion() {
@@ -94,7 +104,7 @@ function genererConnexion() {
 }
 
 genererinfo();
-if (localStorage.getItem('access_token')) {
+if (await tokenOK()) {
     genererListe();
 } else {
     genererConnexion();

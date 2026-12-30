@@ -1,5 +1,5 @@
 from models.task import Task
-from models.user import User
+from models.user import Role, User
 from schemas.taskCreation import TaskCreation
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
@@ -24,7 +24,10 @@ def createTask(db: Session, task: TaskCreation, current_user: User):
 
 def getAllTask(db: Session, current_user: User):
     try:
-        tasks = db.query(Task).filter(Task.user_id == current_user.id)
+        if current_user.role == Role.ADMIN:
+            tasks = db.query(Task).filter()
+        else:
+            tasks = db.query(Task).filter(Task.user_id == current_user.id)
         return tasks
     except SQLAlchemyError:
         raise
